@@ -36,9 +36,6 @@ strip = true
 codegen-units = 1
 panic = "abort"
 
-[build-dependencies]
-dotenvy = "0.15.7"
-
 [package.metadata.appimage]
 auto_link = true
 auto_link_exclude_list = [

@@ -19,12 +19,6 @@ mod platform;
 mod settings;
 mod utils;
 
-// Load api key from .env file durning compilation
-const LASTFM_API_KEY: &'static str = match option_env!("LASTFM_API_KEY") {
-    Some(key) => key,
-    None => "",
-};
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Set home path, If $HOME is not set, do not write or read anything from the user's disk
     let (home_exists, home_dir) = match env::var("HOME").or_else(|_| env::var("USERPROFILE")) {
@@ -87,9 +81,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // User settings
 
     // Use api key provided by user
-    let lastfm_api_key = settings.lastfm_api_key.unwrap_or(LASTFM_API_KEY.into());
-    if lastfm_api_key.is_empty() {
-        println!("\x1b[31mWARNING: Last.fm API key is not set. Album covers from Last.fm will not be available.\x1b[0m");
+    let lastfm_api_key = settings.lastfm_api_key.unwrap_or_default();
+    if lastfm_api_key.trim().is_empty() {
+        println!("\x1b[33mNote: Last.fm API key is not set. Last.fm covers and avatar will be skipped.\x1b[0m");
     }
 
     // Main loop interval
@@ -109,7 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Icon displayed next to the album cover
     let small_image = settings.small_image.unwrap_or(String::from("playPause"));
     let mut lastfm_avatar = String::new();
-    if small_image == "lastfmAvatar" && !lastfm_name.is_empty() {
+    if small_image == "lastfmAvatar" && !lastfm_name.is_empty() && !lastfm_api_key.trim().is_empty() {
         lastfm_avatar =
             covers::get_lastfm_avatar(&lastfm_name, &lastfm_api_key, settings.debug_log);
         debug_log!(settings.debug_log, "lastfm_avatar: {}", lastfm_avatar);

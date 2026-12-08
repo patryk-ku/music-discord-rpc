@@ -162,13 +162,9 @@ pub fn create_config_file(force: bool) -> (bool, PathBuf) {
 # Or you can manually copy the example config from repo:
 # https://github.com/patryk-ku/music-discord-rpc/blob/main/config.yaml
 
-# If you compiled binary by yourself, you may need to provide your Last.fm API key here.
-# Or if you use precompiled binary, you can override the default Last.fm API key.
-# You can easily get it from: https://www.last.fm/pl/api
+# Optional Last.fm API key. If not set, Last.fm API requests (for album covers and avatar) are skipped.
+# You can get one from: https://www.last.fm/pl/api
 # lastfm_api_key: key_here
-
-# You can also disable Last.fm as a cover source by providing an empty string as the key.
-# lastfm_api_key: ""
 
 # Activity refresh rate in seconds (min 5)
 interval: 10

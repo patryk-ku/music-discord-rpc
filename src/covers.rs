@@ -494,21 +494,7 @@ mod tests {
 
     #[test]
     fn test_lastfm_cover_lookup_if_key_present() {
-        let api_key = match option_env!("LASTFM_API_KEY") {
-            Some(key) if !key.is_empty() => key.to_string(),
-            _ => {
-                if let Ok(content) = std::fs::read_to_string(".env") {
-                    content
-                        .lines()
-                        .find(|l| l.starts_with("LASTFM_API_KEY="))
-                        .and_then(|l| l.strip_prefix("LASTFM_API_KEY="))
-                        .map(|s| s.trim().trim_matches('"').trim_matches('\'').to_string())
-                        .unwrap_or_default()
-                } else {
-                    std::env::var("LASTFM_API_KEY").unwrap_or_default()
-                }
-            }
-        };
+        let api_key = std::env::var("LASTFM_API_KEY").unwrap_or_default();
 
         if api_key.trim().is_empty() {
             println!("Skipping Last.fm test: LASTFM_API_KEY is not set.");
