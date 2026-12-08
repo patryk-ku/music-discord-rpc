@@ -19,12 +19,8 @@ Cross-platform Discord rich presence for music with **album cover and progress b
 
 ### Windows
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.msi">
-	<img alt="Windows Installer" src="https://img.shields.io/badge/Installer-blue?style=for-the-badge&label=x64&labelColor=grey">
-</a>
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc-portable.exe">
-	<img alt="Windows Portable" src="https://img.shields.io/badge/Portable-slateblue?style=for-the-badge&label=x64&labelColor=grey">
-</a>
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.msi"><img alt="Windows Installer" src="https://img.shields.io/badge/Installer-blue?style=for-the-badge&label=x64&labelColor=grey"></a>&nbsp;
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc-portable.exe"><img alt="Windows Portable" src="https://img.shields.io/badge/Portable-slateblue?style=for-the-badge&label=x64&labelColor=grey"></a>
 
 ### MacOS
 
@@ -39,15 +35,11 @@ brew install patryk-ku/music-discord-rpc/music-discord-rpc
 
 ### Linux
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.deb">
-  <img alt="Linux deb" src="https://img.shields.io/badge/.deb-tomato?style=for-the-badge&label=x64&labelColor=grey">
-</a> - Debian, Ubuntu, Mint and derivatives
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.deb"><img align="absmiddle" alt="Linux deb" src="https://img.shields.io/badge/.deb-tomato?style=for-the-badge&label=x64&labelColor=grey"></a> - Debian, Ubuntu, Mint and derivatives
 
 ---
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm">
-  <img alt="Linux rpm" src="https://img.shields.io/badge/.rpm-firebrick?style=for-the-badge&label=x64&labelColor=grey">
-</a> - Fedora, openSUSE and derivatives
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm"><img align="absmiddle" alt="Linux rpm" src="https://img.shields.io/badge/.rpm-firebrick?style=for-the-badge&label=x64&labelColor=grey"></a> - Fedora, openSUSE and derivatives
 
 On Fedora and OpenSUSE You can install it directly from the link:
 
@@ -61,9 +53,7 @@ sudo zypper install "https://github.com/patryk-ku/music-discord-rpc/releases/lat
 
 ---
 
-<a href="https://aur.archlinux.org/packages/music-discord-rpc-bin">
-  <img alt="Linux AUR" src="https://img.shields.io/badge/AUR-0090DF?style=for-the-badge&label=x64&labelColor=grey">
-</a> - Arch (btw), CachyOS, Manjaro, EndeavourOS and derivatives
+<a href="https://aur.archlinux.org/packages/music-discord-rpc-bin"><img align="absmiddle" alt="Linux AUR" src="https://img.shields.io/badge/AUR-0090DF?style=for-the-badge&label=x64&labelColor=grey"></a> - Arch (btw), CachyOS, Manjaro, EndeavourOS and derivatives
 
 Install with your favorite AUR helper:
 
@@ -73,9 +63,7 @@ yay -S music-discord-rpc-bin
 
 ---
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc">
-	<img alt="Linux bin" src="https://img.shields.io/badge/Bin-lightgrey?style=for-the-badge&label=x64&labelColor=grey">
-</a> - Other distributions
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc"><img align="absmiddle" alt="Linux bin" src="https://img.shields.io/badge/Bin-lightgrey?style=for-the-badge&label=x64&labelColor=grey"></a> - Other distributions
 
 <details>
   <summary>Instructions</summary>
@@ -99,9 +87,7 @@ You can add the binary to your PATH or create an alias. Now the only thing left 
 
 ---
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/download/v0.6.2/music-discord-rpc.AppImage">
-	<img alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey">
-</a>
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/download/v0.6.2/music-discord-rpc.AppImage"><img align="absmiddle" alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey"></a>
 
 <details>
   <summary>Instructions</summary>
