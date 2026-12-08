@@ -59,11 +59,11 @@ jobs:
               run: |
                   nfpm package --packager rpm --config nfpm.yaml --target target/release/music-discord-rpc.rpm
 
-            # - name: Create .AppImage package
-            #   if: runner.os == 'Linux'
-            #   run: |
-            #       cargo install cargo-appimage
-            #       cargo appimage
+            - name: Create .AppImage package
+              if: runner.os == 'Linux'
+              run: |
+                  cargo install cargo-appimage
+                  cargo appimage
 
             - name: Create Windows installer
               if: runner.os == 'Windows'
