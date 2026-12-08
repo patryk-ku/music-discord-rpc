@@ -37,6 +37,7 @@ codegen-units = 1
 panic = "abort"
 
 [package.metadata.appimage]
+icon = "packaging/appimage-icon.png"
 auto_link = true
 auto_link_exclude_list = [
 	"libc.so*",
