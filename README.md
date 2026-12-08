@@ -88,16 +88,9 @@ You can add the binary to your PATH or create an alias. Now the only thing left 
 
 ---
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/download/v0.6.2/music-discord-rpc.AppImage"><img align="absmiddle" alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey"></a>
-
-<details>
-  <summary>Instructions</summary>
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.AppImage"><img align="absmiddle" alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey"></a>
 
 If somehow the binary doesn't work on your distribution, there is also an `.AppImage` package available.
-
-> It's worth noting that the available .AppImage builds currently stop at version 0.6.2. Newer versions are not being published because, for reasons unknown to me, building them through GitHub Actions fails. I'd appreciate any help with this, because I genuinely have no idea why. They build perfectly fine locally and in my other repositories. If you need an .AppImage build, you can compile it manually.
-
-</details>
 
 ---
 
