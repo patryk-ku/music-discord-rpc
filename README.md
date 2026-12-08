@@ -20,7 +20,7 @@ Cross-platform Discord rich presence for music with **album cover and progress b
 ### Windows
 
 <a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.msi"><img alt="Windows Installer" src="https://img.shields.io/badge/Installer-blue?style=for-the-badge&label=x64&labelColor=grey"></a>&nbsp;
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc-portable.exe"><img alt="Windows Portable" src="https://img.shields.io/badge/Portable-slateblue?style=for-the-badge&label=x64&labelColor=grey"></a>
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.exe"><img alt="Windows Portable" src="https://img.shields.io/badge/Portable-slateblue?style=for-the-badge&label=x64&labelColor=grey"></a>
 
 ### MacOS
 

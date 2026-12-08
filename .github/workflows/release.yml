@@ -73,7 +73,6 @@ jobs:
               run: |
                   cargo install cargo-wix
                   cargo wix --no-build --target-bin-dir target\release --output target\release\music-discord-rpc.msi --include packaging\wix\main.wxs --nocapture
-                  ren "target\release\music-discord-rpc.exe" "music-discord-rpc-portable.exe"
 
             - name: Package tar.gz and prepare artifact (macOS)
               if: runner.os == 'macOS'
@@ -86,7 +85,7 @@ jobs:
               run: |
                   mkdir artifact
                   mv target/release/music-discord-rpc.msi artifact
-                  mv target/release/music-discord-rpc-portable.exe artifact
+                  mv target/release/music-discord-rpc.exe artifact
 
             - name: Prepare artifact (Linux)
               if: runner.os == 'Linux'
