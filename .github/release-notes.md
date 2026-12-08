@@ -1,3 +1,3 @@
-- Added an easy to use interactive config editor. To launch it use the `music-discord-rpc config` command.
-- Finally added automatic switching between active players from the allowlist (#44). Player priority order: playing > has metadata > allowlist order.
+- Ported to Windows. Supports almost all features from the Linux version (huge thanks to @dest4590 for implementing this, #58).
+- Now available as an MSI installer and a portable exe file.
 - Updated dependencies to latest versions.
