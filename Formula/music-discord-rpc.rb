@@ -8,12 +8,12 @@ class MusicDiscordRpc < Formula
 
   on_intel do
     url "https://github.com/patryk-ku/music-discord-rpc/releases/download/v#{version}/music-discord-rpc-macos-amd64.tar.gz"
-    sha256 "c4b75ea355991d8d686d3baa5e91042c21d13076f88b07dac36eeb7c82a21644"
+    sha256 "d978e75d3fd949731daa1a1a34084ecd0cfb5bda753ae0dd207e0a5c519abb08"
   end
 
   on_arm do
     url "https://github.com/patryk-ku/music-discord-rpc/releases/download/v#{version}/music-discord-rpc-macos-arm64.tar.gz"
-    sha256 "d288c751e83fed8e1ae27d40dabbbdc14242cc69079e205fae9d59d2cd522764"
+    sha256 "a167cab32230882963a980373ee3e3d273196fe21c952ac95da240f8456ab7f2"
   end
 
   def install
