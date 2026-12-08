@@ -97,6 +97,12 @@ pub struct Cli {
     #[serde(skip_deserializing)]
     pub reset_config: bool,
 
+    /// Run in the background without a console window (Windows only)
+    #[cfg(target_os = "windows")]
+    #[arg(long)]
+    #[serde(skip_deserializing)]
+    pub background: bool,
+
     /// Recursive fields
     #[serde(skip_deserializing)]
     #[command(flatten)]
@@ -156,13 +162,9 @@ pub fn create_config_file(force: bool) -> (bool, PathBuf) {
 # Or you can manually copy the example config from repo:
 # https://github.com/patryk-ku/music-discord-rpc/blob/main/config.yaml
 
-# If you compiled binary by yourself, you may need to provide your Last.fm API key here.
-# Or if you use precompiled binary, you can override the default Last.fm API key.
-# You can easily get it from: https://www.last.fm/pl/api
+# Optional Last.fm API key. If not set, Last.fm API requests (for album covers and avatar) are skipped.
+# You can get one from: https://www.last.fm/pl/api
 # lastfm_api_key: key_here
-
-# You can also disable Last.fm as a cover source by providing an empty string as the key.
-# lastfm_api_key: ""
 
 # Activity refresh rate in seconds (min 5)
 interval: 10
@@ -211,7 +213,7 @@ hide_album_name: false
 # Only send activity when media is playing
 only_when_playing: false
 
-# Prevent MusicBrainz to be used as source of album cover if cover is not available on Last.fm
+# Prevent MusicBrainz from being used as a source of album covers if the cover is not available on other sources
 disable_musicbrainz_cover: false
 
 # Disable cache (not recommended)
@@ -357,6 +359,11 @@ pub fn load_settings() -> Cli {
 
     if args.reset_config {
         config.reset_config = args.reset_config;
+    }
+
+    #[cfg(target_os = "windows")]
+    if args.background {
+        config.background = args.background;
     }
 
     config.suboptions = args.suboptions;

@@ -1,3 +1,11 @@
+## v0.8.0
+
+- Ported to Windows. Supports almost all features from the Linux version (huge thanks to @dest4590 for implementing this, #58).
+- Now available as an MSI installer and a portable exe file.
+- Last.fm API key is no longer embedded in binary, as the Last.fm API now requires a paid Pro account. If API key is not set in config file, all Last.fm requests (for album covers and user avatar) are skipped.
+- Album covers are now fetched from sources in the following order: Last.fm (if an API key is provided), iTunes, Deezer, and MusicBrainz.
+- Updated dependencies to latest versions.
+
 ## v0.7.0
 
 - Added an easy to use interactive config editor. To launch it use the `music-discord-rpc config` command.

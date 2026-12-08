@@ -14,23 +14,24 @@ use std::thread::sleep;
 use std::time::{Duration, SystemTime};
 
 mod config_editor;
+mod covers;
+mod platform;
 mod settings;
 mod utils;
 
-// Load api key from .env file durning compilation
-const LASTFM_API_KEY: &'static str = match option_env!("LASTFM_API_KEY") {
-    Some(key) => key,
-    None => "",
-};
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Set home path, If $HOME is not set, do not write or read anything from the user's disk
-    let (home_exists, home_dir) = match env::var("HOME") {
+    let (home_exists, home_dir) = match env::var("HOME").or_else(|_| env::var("USERPROFILE")) {
         Ok(val) => (true, PathBuf::from(val)),
         Err(_) => (false, PathBuf::from("/")),
     };
 
     let settings = settings::load_settings();
+
+    #[cfg(target_os = "windows")]
+    if settings.background {
+        platform::detach_console();
+    }
 
     debug_log!(settings.debug_log, "Settings: {:#?}", settings);
     debug_log!(settings.debug_log, "home_exists: {}", home_exists);
@@ -41,19 +42,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match settings.suboptions.command {
         Some(settings::Commands::Enable { xdg }) => {
             if xdg {
-                utils::add_xdg_autostart()
+                platform::add_xdg_autostart()
             } else {
-                utils::enable_service()
+                platform::enable_service()
             }
         }
         Some(settings::Commands::Disable { xdg }) => {
             if xdg {
-                utils::remove_xdg_autostart()
+                platform::remove_xdg_autostart()
             } else {
-                utils::disable_service()
+                platform::disable_service()
             }
         }
-        Some(settings::Commands::Restart {}) => utils::restart_service(),
+        Some(settings::Commands::Restart {}) => platform::restart_service(),
         Some(settings::Commands::Config {}) => config_editor::setup(),
         None => {}
     }
@@ -68,13 +69,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         None => {}
     }
+    #[cfg(target_os = "windows")]
+    match settings.suboptions.command {
+        Some(settings::Commands::Enable { .. }) => platform::enable_autostart(),
+        Some(settings::Commands::Disable { .. }) => platform::disable_autostart(),
+        Some(settings::Commands::Config {}) => config_editor::setup(),
+        Some(settings::Commands::Restart {}) => platform::restart_process(),
+        None => {}
+    }
 
     // User settings
 
     // Use api key provided by user
-    let lastfm_api_key = settings.lastfm_api_key.unwrap_or(LASTFM_API_KEY.into());
-    if lastfm_api_key.is_empty() {
-        println!("\x1b[31mWARNING: Last.fm API key is not set. Album covers from Last.fm will not be available.\x1b[0m");
+    let lastfm_api_key = settings.lastfm_api_key.unwrap_or_default();
+    if lastfm_api_key.trim().is_empty() {
+        println!("\x1b[33mNote: Last.fm API key is not set. Last.fm covers and avatar will be skipped.\x1b[0m");
     }
 
     // Main loop interval
@@ -94,8 +103,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Icon displayed next to the album cover
     let small_image = settings.small_image.unwrap_or(String::from("playPause"));
     let mut lastfm_avatar = String::new();
-    if small_image == "lastfmAvatar" && !lastfm_name.is_empty() {
-        lastfm_avatar = utils::get_lastfm_avatar(&lastfm_name, &lastfm_api_key);
+    if small_image == "lastfmAvatar" && !lastfm_name.is_empty() && !lastfm_api_key.trim().is_empty() {
+        lastfm_avatar =
+            covers::get_lastfm_avatar(&lastfm_name, &lastfm_api_key, settings.debug_log);
         debug_log!(settings.debug_log, "lastfm_avatar: {}", lastfm_avatar);
     }
     let lastfm_icon_text = if !lastfm_name.is_empty() {
@@ -130,8 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut last_is_playing: bool = false;
 
     let mut _cover_url: String = "".to_string();
-    let mut is_first_time_audio: bool = true;
-    let mut is_first_time_video: bool = true;
+    let mut is_first_time: bool = true;
     let mut is_interrupted: bool = false;
     let mut is_activity_set: bool = false;
 
@@ -141,14 +150,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut player_notif: u8 = 0;
     let mut discord_notif: bool = false;
 
-    let mut client_audio = DiscordIpcClient::new("1129859263741837373");
-    let mut client_video = DiscordIpcClient::new("1356756023813210293");
-    let mut client: &mut DiscordIpcClient = &mut client_audio;
+    let mut client = DiscordIpcClient::new("1129859263741837373");
 
     // Set cache path
     let cache_dir = match env::var("XDG_CACHE_HOME") {
         Ok(xgd_cache_home) => PathBuf::from(xgd_cache_home).join("music-discord-rpc"),
-        Err(_) => home_dir.join(".cache/music-discord-rpc"),
+        Err(_) => {
+            #[cfg(target_os = "windows")]
+            if let Some(local_appdata) = env::var_os("LOCALAPPDATA") {
+                PathBuf::from(local_appdata).join("music-discord-rpc")
+            } else {
+                home_dir.join(".cache/music-discord-rpc")
+            }
+            #[cfg(not(target_os = "windows"))]
+            home_dir.join(".cache/music-discord-rpc")
+        }
     };
 
     if cache_enabled {
@@ -215,35 +231,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             #[cfg(target_os = "linux")]
             match player.find_all() {
                 Ok(player_list) => {
-                    if player_list.is_empty() {
-                        println!("Could not find any player with MPRIS support.");
-                    } else {
-                        println!("");
-                        println!("────────────────────────────────────────────────────");
-                        println!("List of available music players with MPRIS support:");
-                        for music_player in &player_list {
-                            if music_player.bus_name() != "org.mpris.MediaPlayer2.playerctld" {
-                                println!(" * {}", music_player.identity());
-                            }
-                        }
-                        println!("");
-                        println!("Use the name to choose from which source the script should take data for the Discord status.");
-                        println!("Usage instructions:");
-                        println!("");
-                        println!(r#" music-discord-rpc -a "{}""#, player_list[0].identity());
-                        println!("");
-                        println!("You can use the -a argument multiple times to add more than one player to the allowlist:");
-                        println!("");
-                        println!(
-                            r#" music-discord-rpc -a "{}" -a "Second Player" -a "Any other player""#,
-                            player_list[0].identity()
-                        );
-                    }
+                    let players: Vec<String> = player_list
+                        .into_iter()
+                        .filter(|p| p.bus_name() != "org.mpris.MediaPlayer2.playerctld")
+                        .map(|p| p.identity().to_string())
+                        .collect();
+                    print_available_players(&players, Some("MPRIS"));
                 }
                 Err(_) => {
                     println!("Could not find any player with MPRIS support.");
                 }
-            };
+            }
 
             #[cfg(target_os = "macos")]
             {
@@ -253,7 +251,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "However, it's possible to show the name of the currently detected player."
                 );
 
-                match utils::get_currently_playing() {
+                match platform::get_currently_playing() {
                     Ok(player) => {
                         println!("Player name: {}", player.player_id);
                         println!("");
@@ -271,7 +269,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Err(_) => {
                         println!("No player detected.");
                     }
-                };
+                }
+            }
+
+            #[cfg(target_os = "windows")]
+            match platform::get_available_players() {
+                Ok(player_list) => print_available_players(&player_list, None),
+                Err(e) => {
+                    println!("Could not find any active player: {}", e);
+                }
             }
 
             return Ok(());
@@ -280,7 +286,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Find active player (and filter them by name if enabled)
         #[cfg(target_os = "linux")]
         let player_finder = if allowlist_enabled {
-            utils::allowlist_player_finder(&player, &settings.allowlist, settings.debug_log)
+            platform::allowlist_player_finder(&player, &settings.allowlist, settings.debug_log)
         } else {
             player.find_active()
         };
@@ -320,7 +326,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         // On macOS use media info fetching function to determine if anything is playing now
         #[cfg(target_os = "macos")]
-        let player = match utils::get_currently_playing() {
+        let player = match platform::get_currently_playing() {
             Ok(player) => {
                 if allowlist_enabled {
                     let mut is_player_on_allowlist = false;
@@ -367,9 +373,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
 
+        // On Windows use Windows Media Control (SMTC)
+        #[cfg(target_os = "windows")]
+        let player = match platform::get_currently_playing(&settings.allowlist, allowlist_enabled) {
+            Ok(player) => {
+                if player_notif != 1 {
+                    println!("Found active player using Windows Media Control.");
+                    player_notif = 1;
+                }
+                player
+            }
+            Err(e) => {
+                if player_notif != 2 {
+                    println!("{}", e);
+
+                    player_notif = 2;
+                    discord_notif = false;
+                }
+
+                is_interrupted = true;
+                utils::clear_activity(&mut is_activity_set, &mut client);
+                sleep(Duration::from_secs(interval));
+                continue;
+            }
+        };
+
         #[cfg(target_os = "linux")]
         let mut player_name = player.identity().to_string();
         #[cfg(target_os = "macos")]
+        let mut player_name = player.player_id.clone();
+        #[cfg(target_os = "windows")]
         let mut player_name = player.player_id.clone();
 
         // Use video presence if player is in video_players list
@@ -378,16 +411,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .any(|video_player_name| video_player_name == &player_name);
         if is_video_player {
-            client = &mut client_video;
             debug_log!(settings.debug_log, "Using video player presence");
         } else {
-            client = &mut client_audio;
             debug_log!(settings.debug_log, "Using audio player presence");
         }
 
         #[cfg(target_os = "macos")]
         {
-            player_name = utils::app_name_from_bundle_id(player_name.as_str());
+            player_name = platform::app_name_from_bundle_id(player_name.as_str());
         }
 
         let mut player_id = utils::sanitize_name(&player_name);
@@ -407,7 +438,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         let last_player_id = player.player_id.clone();
 
         // Set different name and ID for RPC if enabled by argument
@@ -419,10 +450,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         // Connect with Discord
-        if (is_first_time_audio && !is_video_player) || (is_first_time_video && is_video_player) {
+        if is_first_time {
             match client.connect() {
                 Ok(_) => {
                     println!("Connected to Discord.");
+                    is_first_time = false;
                     discord_notif = false;
                 }
                 Err(_) => {
@@ -434,11 +466,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     continue;
                 }
             };
-            if is_video_player {
-                is_first_time_video = false;
-            } else {
-                is_first_time_audio = false;
-            }
         } else {
             match client.reconnect() {
                 Ok(_) => {
@@ -472,7 +499,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Ok(player) => {
                         dbus_notif = false;
                         if allowlist_enabled {
-                            utils::allowlist_player_finder(
+                            platform::allowlist_player_finder(
                                 &player,
                                 &settings.allowlist,
                                 settings.debug_log,
@@ -503,7 +530,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             // Get metadata from player
             #[cfg(target_os = "linux")]
-            let media_info = match utils::get_currently_playing(&player, settings.debug_log) {
+            let mut media_info = match platform::get_currently_playing(&player, settings.debug_log)
+            {
                 Ok(metadata) => metadata,
                 Err(err) => {
                     println!("Could not get metadata from player: {}", err);
@@ -512,7 +540,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             };
             #[cfg(target_os = "macos")]
-            let media_info = match utils::get_currently_playing() {
+            let mut media_info = match platform::get_currently_playing() {
                 Ok(metadata) => metadata,
                 Err(err) => {
                     println!("Could not get metadata from player: {}", err);
@@ -520,24 +548,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     break;
                 }
             };
+            #[cfg(target_os = "windows")]
+            let mut media_info =
+                match platform::get_currently_playing(&settings.allowlist, allowlist_enabled) {
+                    Ok(metadata) => metadata,
+                    Err(err) => {
+                        println!("Could not get metadata from player: {}", err);
+                        utils::clear_activity(&mut is_activity_set, &mut client);
+                        break;
+                    }
+                };
             debug_log!(settings.debug_log, "{:#?}", media_info);
 
-            // Fix allowlist on macos, if player ID changes then break loop
-            #[cfg(target_os = "macos")]
+            // Fix allowlist on macos/windows, if player ID changes then break loop
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             if media_info.player_id != last_player_id {
                 debug_log!(settings.debug_log, "Detected player change.");
-                utils::clear_activity(&mut is_activity_set, client);
+                utils::clear_activity(&mut is_activity_set, &mut client);
                 break;
             }
 
             if settings.only_when_playing && !media_info.is_playing {
                 is_interrupted = true;
-                utils::clear_activity(&mut is_activity_set, client);
+                utils::clear_activity(&mut is_activity_set, &mut client);
                 sleep(Duration::from_secs(interval));
                 continue;
             }
 
-            let album_id = format!("{} - {}", media_info.album_artist, media_info.album);
+            if media_info.title == last_title
+                && media_info.artist == last_artist
+                && media_info.album == "Unknown Album"
+                && !last_album.is_empty()
+                && last_album != "Unknown Album"
+            {
+                media_info.album = last_album.clone();
+            }
+
+            let mut album_id = if media_info.album == "Unknown Album" {
+                format!(
+                    "{} - {} - Unknown Album",
+                    media_info.album_artist, media_info.title
+                )
+            } else {
+                format!("{} - {}", media_info.album_artist, media_info.album)
+            };
 
             // If all metadata values are unknown then break
             if (media_info.artist.to_lowercase() == "unknown artist")
@@ -614,68 +668,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             // Fetch album cover
             if album_id != last_album_id {
-                if lastfm_api_key.is_empty() {
-                    _cover_url = "missing-cover".to_string()
-                } else {
-                    _cover_url = utils::get_cover_url(
-                        &album_id,
-                        media_info.album.as_str(),
-                        _cover_url,
-                        cache_enabled,
-                        &mut album_cache,
-                        media_info.album_artist.as_str(),
-                        &lastfm_api_key,
-                    );
-
-                    // Fallback for Apple Music for album names with " - EP" and " - Single"
-                    if _cover_url.is_empty() || _cover_url == "missing-cover" {
-                        let album_name = media_info.album.trim();
-                        let album_name_without_suffix = if album_name.ends_with(" - EP") {
-                            &album_name[..album_name.len() - 5]
-                        } else if album_name.ends_with(" - Single") {
-                            &album_name[..album_name.len() - 9]
-                        } else {
-                            ""
-                        };
-
-                        if !album_name_without_suffix.is_empty() {
-                            debug_log!(
-                            settings.debug_log,
-                            "Album cover not found, attempting to use album name without the 'EP' or 'Single' suffix (Apple Music)."
-                            );
-                            debug_log!(
-                                settings.debug_log,
-                                "{} => {}",
-                                album_name,
-                                album_name_without_suffix
-                            );
-
-                            _cover_url = utils::get_cover_url(
-                                &album_id,
-                                album_name_without_suffix,
-                                _cover_url,
-                                cache_enabled,
-                                &mut album_cache,
-                                media_info.album_artist.as_str(),
-                                &lastfm_api_key,
-                            );
-                        }
-                    }
-                }
-
-                // Use Musicbrainz cover if Last.fm fails
-                if !settings.disable_musicbrainz_cover {
-                    if _cover_url.is_empty() || _cover_url == "missing-cover" {
-                        _cover_url = utils::get_cover_url_musicbrainz(
-                            &album_id,
-                            media_info.album.as_str(),
-                            _cover_url,
-                            cache_enabled,
-                            &mut album_cache,
-                            media_info.album_artist.as_str(),
-                        );
-                    }
-                }
+                _cover_url = covers::fetch_cover(
+                    &mut album_id,
+                    &mut media_info.album,
+                    &media_info.album_artist,
+                    &media_info.title,
+                    &lastfm_api_key,
+                    cache_enabled,
+                    &mut album_cache,
+                    settings.disable_musicbrainz_cover,
+                    settings.debug_log,
+                );
             }
 
             let image: String = if _cover_url.is_empty() || _cover_url == "missing-cover" {
@@ -735,10 +738,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Icon displayed next to the album cover
             match small_image.as_str() {
                 "player" => {
+                    let small_icon_key = utils::map_player_icon(&player_id);
                     if !settings.disable_mpris_art_url && image.contains("ytimg.com/") {
                         assets = assets.small_image("youtube").small_text("YouTube")
                     } else {
-                        assets = assets.small_image(&player_id).small_text(&player_name)
+                        assets = assets.small_image(small_icon_key).small_text(&player_name)
                     }
                 }
                 "lastfmAvatar" => {
@@ -758,6 +762,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
 
             let mut payload = activity::Activity::new()
+                .name(if is_video_player { "Video" } else { "Music" })
                 .details(&title)
                 .assets(assets)
                 .activity_type(if is_video_player {
@@ -905,4 +910,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         sleep(Duration::from_secs(interval));
     }
+}
+
+fn print_available_players(players: &[String], subtitle: Option<&str>) {
+    if players.is_empty() {
+        if let Some(sub) = subtitle {
+            println!("Could not find any player with {} support.", sub);
+        } else {
+            println!("Could not find any active player.");
+        }
+        return;
+    }
+
+    println!();
+    println!("────────────────────────────────────────────────────");
+    if let Some(sub) = subtitle {
+        println!("List of available music players with {} support:", sub);
+    } else {
+        println!("List of available music players:");
+    }
+    for player_name in players {
+        println!(" * {}", player_name);
+    }
+    println!();
+    println!("Use the name to choose from which source the script should take data for the Discord status.");
+    println!("Usage instructions:");
+    println!();
+    println!(r#" music-discord-rpc -a "{}""#, players[0]);
+    println!();
+    println!(
+        "You can use the -a argument multiple times to add more than one player to the allowlist:"
+    );
+    println!();
+    println!(
+        r#" music-discord-rpc -a "{}" -a "Second Player" -a "Any other player""#,
+        players[0]
+    );
 }

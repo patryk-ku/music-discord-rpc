@@ -1,122 +1,100 @@
 <h1 align="center">music-discord-rpc</h1>
 
 <p align="center">
-<img alt="GitHub Release" src="https://img.shields.io/github/v/release/patryk-ku/music-discord-rpc?label=%20">
-<img alt="License" src="https://img.shields.io/badge/MIT-blue">
-<img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/patryk-ku/music-discord-rpc/total">
-<img alt="Rust" src="https://img.shields.io/badge/Rust-%23000000.svg?e&logo=rust&logoColor=white&color=CE412B">
-<img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black">
-<img alt="macOS" src="https://img.shields.io/badge/MacOS-000000?logo=apple&logoColor=F0F0F0">
+<img alt="GitHub Release" src="https://img.shields.io/github/v/release/patryk-ku/music-discord-rpc?label=%20&style=flat-square">
+<img alt="License" src="https://img.shields.io/badge/MIT-blue?style=flat-square">
+<img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/patryk-ku/music-discord-rpc/total?style=flat-square">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-%23000000.svg?e&logo=rust&logoColor=white&color=CE412B&style=flat-square">
+<img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=flat-square">
+<img alt="macOS" src="https://img.shields.io/badge/MacOS-000000?logo=apple&logoColor=F0F0F0&style=flat-square">
+<img alt="Windows" src="https://custom-icon-badges.demolab.com/badge/Windows-0078D6?logo=windows11&logoColor=white&style=flat-square">
 </p>
 
 <p align="center">
 <img src=".github/assets/demo.png"/>
 </p>
 
-Cross-platform Discord rich presence for music with **album cover and progress bar support**. You can customize additional buttons, such as linking to your Last.fm profile or searching for the current song on YouTube. There's also an option to display either the music player's icon or your Last.fm avatar next to the album cover. Album covers are fetched from Last.fm, with MusicBrainz used as a fallback.
+Cross-platform Discord rich presence for music with **album cover and progress bar support**. You can customize additional buttons, such as linking to your Last.fm profile or searching for the current song on YouTube. There's also an option to display either the music player's icon or your Last.fm avatar next to the album cover. Album covers are fetched from sources in the following order: Last.fm (if an API key is provided), iTunes, Deezer, and MusicBrainz.
 
-### Compatibility info:
+## Download and Install
 
-<table>
-  <tr>
-    <th></th>
-    <th>Linux</th>
-    <th>MacOS</th>
-  </tr>
-  <tr>
-  <td>Supported players</td>
-  <td>Any player or app with <a href="https://wiki.archlinux.org/title/MPRIS">MPRIS</a> support. Basically nearly every music application on Linux supports MRPIS in some way so there are plenty of     compatible players. Web browsers also support MPRIS so this will work even with music streaming services playing in browser.</td>
-  <td>The macOS version uses <a href="https://github.com/ungive/media-control">media-control</a> to retrieve information about the currently playing song. From what I understand, media-control can extract information from most if not all music players, but I cannot guarantee this 100%.</td>
-  </tr>
-  <tr>
-    <td>Requirements</td>
-    <td>Any fairly new 64-bit Linux distribution. It will probably also work on older versions of Linux but would have to be manually compiled on an older system. The optional background service and autostart capabilities rely on systemd or XDG Autostart.</td>
-    <td>It works both on Intel-based Macs and the newer ones with Apple Silicon.</td>
-  </tr>
-</table>
+### Windows
 
-## Installation
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.msi"><img alt="Windows Installer" src="https://img.shields.io/badge/Installer-blue?style=for-the-badge&label=x64&labelColor=grey"></a>&nbsp;
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.exe"><img alt="Windows Portable" src="https://img.shields.io/badge/Portable-slateblue?style=for-the-badge&label=x64&labelColor=grey"></a>
 
 ### MacOS
-
-<details>
-  <summary>Instructions</summary>
 
 Install using Homebrew:
 
 ```sh
 brew tap patryk-ku/music-discord-rpc https://github.com/patryk-ku/music-discord-rpc
+```
+```sh
 brew install patryk-ku/music-discord-rpc/music-discord-rpc
 ```
 
-</details>
+### Linux
 
-### Debian, Ubuntu, Mint and derivatives (.deb)
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.deb"><img align="absmiddle" alt="Linux deb" src="https://img.shields.io/badge/.deb-tomato?style=for-the-badge&label=x64&labelColor=grey"></a> - Debian, Ubuntu, Mint and derivatives
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.deb">
-  <img alt="Linux deb" src="https://img.shields.io/badge/.deb-tomato?style=for-the-badge&label=x64&labelColor=grey">
-</a>
+---
 
-<details>
-  <summary>Instructions</summary>
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm"><img align="absmiddle" alt="Linux rpm" src="https://img.shields.io/badge/.rpm-firebrick?style=for-the-badge&label=x64&labelColor=grey"></a> - Fedora, openSUSE and derivatives
 
-Download the latest .deb file from the [Releases](https://github.com/patryk-ku/music-discord-rpc/releases) page.
-
-Now double-click it from file explorer to install it using Software Manager or use this command:
+On Fedora and OpenSUSE You can install it directly from the link:
 
 ```sh
-sudo dpkg -i music-discord-rpc.deb
+# Fedora
+sudo dnf install "https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm"
+
+# OpenSUSE
+sudo zypper install "https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm"
 ```
 
-</details>
+---
 
-### Fedora, openSUSE and derivatives (.rpm)
+<a href="https://aur.archlinux.org/packages/music-discord-rpc-bin"><img align="absmiddle" alt="Linux AUR" src="https://img.shields.io/badge/AUR-0090DF?style=for-the-badge&label=x64&labelColor=grey"></a> - Arch (btw), CachyOS, Manjaro, EndeavourOS and derivatives
 
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.rpm">
-  <img alt="Linux rpm" src="https://img.shields.io/badge/.rpm-firebrick?style=for-the-badge&label=x64&labelColor=grey">
-</a>
-
-<details>
-  <summary>Instructions</summary>
-
-Download the latest .rpm file from the [Releases](https://github.com/patryk-ku/music-discord-rpc/releases) page.
-
-Double-click the file in your file explorer to install it using your distribution's software manager.
-
-Alternatively, you can use the following commands:
-
-Fedora
-
-```sh
-sudo dnf install ./music-discord-rpc.rpm
-```
-
-openSUSE
-
-```sh
-sudo zypper install music-discord-rpc.rpm
-```
-
-</details>
-
-### Arch, Manjaro, EndeavourOS and derivatives (AUR)
-
-<a href="https://aur.archlinux.org/packages/music-discord-rpc-bin">
-  <img alt="Linux AUR" src="https://img.shields.io/badge/AUR-0090DF?style=for-the-badge&label=x64&labelColor=grey">
-</a>
-
-<details>
-  <summary>Instructions</summary>
-
-Available in the [AUR](https://aur.archlinux.org/packages/music-discord-rpc-bin). Install with your favorite AUR helper:
+Install with your favorite AUR helper:
 
 ```sh
 yay -S music-discord-rpc-bin
 ```
 
+---
+
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc"><img align="absmiddle" alt="Linux bin" src="https://img.shields.io/badge/Bin-lightgrey?style=for-the-badge&label=x64&labelColor=grey"></a> - Other distributions
+
+<details>
+  <summary>Instructions</summary>
+
+Download the latest executable from the [Releases](https://github.com/patryk-ku/music-discord-rpc/releases) page (just a `music-discord-rpc` file) and grant execute permissions:
+
+```sh
+curl -L -o music-discord-rpc 'https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc'
+chmod +x music-discord-rpc
+```
+
+This binary has no additional dependencies and should work on most distributions. So you can simply run the file in the terminal like this:
+
+```sh
+./music-discord-rpc
+```
+
+You can add the binary to your PATH or create an alias. Now the only thing left is to set it to launch automatically on startup. There are several ways to do that. If your distribution uses systemd, you can download a ready-to-use [music-discord-rpc.service](music-discord-rpc.service) file and save it to `~/.config/systemd/user/`. Then, edit the `ExecStart=/usr/bin/music-discord-rpc` line so it points to the location where you keep the binary. Once that's done, you can control the app's autostart behavior using the `enable`, `disable`, or `restart` subcommands. However, if your distribution doesn’t use systemd, you’ll need to create a service unit manually for your process manager. Alternatively, you can use [XDG Autostart](https://wiki.archlinux.org/title/XDG_Autostart) or configure it in your [desktop environment](https://wiki.archlinux.org/title/Autostarting#On_desktop_environment_startup) or [window manager’s](https://wiki.archlinux.org/title/Autostarting#On_window_manager_startup) config file, depending on what you’re using. The command `music-discord-rpc enable --xdg` will create a `.desktop` file for XDG Autostart in `$XDG_CONFIG_HOME/autostart` for you. Feel free to customize it to fit your needs.
+
 </details>
 
-### Void
+---
+
+<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc.AppImage"><img align="absmiddle" alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey"></a>
+
+If somehow the binary doesn't work on your distribution, there is also an `.AppImage` package available.
+
+---
+
+#### Void Linux
 
 <details>
   <summary>Instructions</summary>
@@ -149,34 +127,7 @@ Note that officially supported platform is x86_64 on glibc only, the rest aren't
 
 </details>
 
-### Other Distributions
-
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/download/v0.6.2/music-discord-rpc.AppImage"><img alt="Linux AppImage" src="https://img.shields.io/badge/.AppImage-5a91b8?style=for-the-badge&label=x64&labelColor=grey"></a>&nbsp;
-<a href="https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc"><img alt="Linux bin" src="https://img.shields.io/badge/Bin-lightgrey?style=for-the-badge&label=x64&labelColor=grey"></a>
-
-<details>
-  <summary>Instructions</summary>
-
-Download the latest executable from the [Releases](https://github.com/patryk-ku/music-discord-rpc/releases) page (just a `music-discord-rpc` file) and grant execute permissions:
-
-```sh
-curl -L -o music-discord-rpc 'https://github.com/patryk-ku/music-discord-rpc/releases/latest/download/music-discord-rpc'
-chmod +x music-discord-rpc
-```
-
-This binary has no additional dependencies and should work on most distributions. So you can simply run the file in the terminal like this:
-
-```sh
-./music-discord-rpc
-```
-
-You can add the binary to your PATH or create an alias. Now the only thing left is to set it to launch automatically on startup. There are several ways to do that. If your distribution uses systemd, you can download a ready-to-use [music-discord-rpc.service](music-discord-rpc.service) file and save it to `~/.config/systemd/user/`. Then, edit the `ExecStart=/usr/bin/music-discord-rpc` line so it points to the location where you keep the binary. Once that's done, you can control the app's autostart behavior using the `enable`, `disable`, or `restart` subcommands. However, if your distribution doesn’t use systemd, you’ll need to create a service unit manually for your process manager. Alternatively, you can use [XDG Autostart](https://wiki.archlinux.org/title/XDG_Autostart) or configure it in your [desktop environment](https://wiki.archlinux.org/title/Autostarting#On_desktop_environment_startup) or [window manager’s](https://wiki.archlinux.org/title/Autostarting#On_window_manager_startup) config file, depending on what you’re using. The command `music-discord-rpc enable --xdg` will create a `.desktop` file for XDG Autostart in `$XDG_CONFIG_HOME/autostart` for you. Feel free to customize it to fit your needs.
-
-If somehow the binary doesn't work on your distribution, there is also an `.AppImage` package available.
-
-> It's worth noting that the available .AppImage builds currently stop at version 0.6.2. Newer versions are not being published because, for reasons unknown to me, building them through GitHub Actions fails. I'd appreciate any help with this, because I genuinely have no idea why. They build perfectly fine locally and in my other repositories. If you need an .AppImage build, you can compile it manually.
-
-</details>
+---
 
 > [!NOTE]
 > If there is no package for your distribution and you have experience creating packages for it, you can open an Issue so we can work together to add it.
@@ -186,7 +137,7 @@ If somehow the binary doesn't work on your distribution, there is also an `.AppI
 Use this command to start the service in the background and enable autostart. See the [Autostart](#autostart) section for more information.
 
 ```sh
-# On Linux
+# On Linux and Windows
 music-discord-rpc enable
 
 # On MacOS
@@ -267,6 +218,18 @@ Options:
 
 ### Autostart
 
+#### Windows
+
+Just use commands:
+
+```sh
+music-discord-rpc enable
+
+music-discord-rpc disable
+
+music-discord-rpc restart
+```
+
 #### Linux
 
 There are 2 built-in ways to autostart this app: systemd and XDG Autostart:
@@ -326,7 +289,7 @@ brew services restart music-discord-rpc
 
 ### Config
 
-The application will generate a configuration file at `~/.config/music-discord-rpc/config.yaml` when you run it for the first time. You can reset or regenerate it with `--reset-config`. You can also check default config file here: [config.yaml](config.yaml).
+The application will generate a configuration file at `~/.config/music-discord-rpc/config.yaml` (`%APPDATA%\music-discord-rpc\config.yaml` on Windows) when you run it for the first time. You can reset or regenerate it with `--reset-config`. You can also check default config file here: [config.yaml](config.yaml).
 
 There is also build in interactive config editor. To launch it use `music-discord-rpc config` command. Keep in mind that this will wipe out all comments and unused in this editor options from default config file.
 
@@ -335,7 +298,7 @@ There is also build in interactive config editor. To launch it use `music-discor
 After editing the file, run this command to reload service and apply the changes:
 
 ```sh
-# On Linux
+# On Linux and Windows
 music-discord-rpc restart
 
 # On MacOS
@@ -388,7 +351,7 @@ video_players:
   - "Any other player"
 ```
 
-It's also possible to display a thumbnail or cover of the video you're watching (e.g., from YouTube), but this requires a player that provides the URL via MPRIS. There aren't many players that do this natively, but `mpv` with the `mpv-mpris` plugin will share the thumbnail of a video piped to it from `yt-dlp`. Other custom YouTube players sometimes have similar functionality. Streaming apps like Jellyfin should work too. Additionally, Chromium-based browsers or Firefox (and forks) can achieve similar functionality using a browser extension.
+On Linux it's also possible to display a thumbnail or cover of the video you're watching (e.g., from YouTube), but this requires a player that provides the URL via MPRIS. There aren't many players that do this natively, but `mpv` with the `mpv-mpris` plugin will share the thumbnail of a video piped to it from `yt-dlp`. Other custom YouTube players sometimes have similar functionality. Streaming apps like Jellyfin should work too. Additionally, Chromium-based browsers or Firefox (and forks) can achieve similar functionality using a browser extension.
 
 KDE Plasma:
 
@@ -439,7 +402,7 @@ You can choose from available options (max 2):
 - `yt` - Search this song on YouTube.
 - `lasfm` - Last.fm profile.
 - `listenbrainz` - Listenbrainz profile.
-- `mprisUrl` - Some custom YT players, Jellyfin, mpv or browsers with extension may provide a URL to the currently playing content (see the "Watching Video" activity section for more details). When available, a "Play Now" button will be displayed for music and a "Watch Now" button for video. If the URL is not available, this button will be replaced with a `yt` button.
+- `mprisUrl` - On Linux some custom YT players, Jellyfin, mpv or browsers with extension may provide a URL to the currently playing content (see the "Watching Video" activity section for more details). When available, a "Play Now" button will be displayed for music and a "Watch Now" button for video. If the URL is not available, this button will be replaced with a `yt` button.
 - `shamelessAd` - Link to the repository of this RPC.
 
 Remember to provide your usernames for the services you want to add as buttons.
@@ -483,7 +446,7 @@ config:
 small_image: player
 ```
 
-Available music player icons: `Amberol`, `Audacious`, `Elisa`, `Finamp`, `Firefox`, `fooyin`, `Gelly`, `GNOME Music`, `Google Chrome`, `Lollypop`, `Mozilla Firefox`, `mpv`, `Plexamp`, `Spotify`, `Strawberry`, `Tauon`, `TIDAL Hi-Fi`, `VLC Media Player`, `YouTube`, `Zen Browser`.
+Available music player icons: `Amberol`, `Audacious`, `Elisa`, `Feishin`, `Finamp`, `Firefox`, `fooyin`, `Gelly`, `GNOME Music`, `Google Chrome`, `Lollypop`, `Mozilla Firefox`, `mpv`, `Plexamp`, `SmileMPlayer`, `Spotify`, `Strawberry`, `Tauon`, `TIDAL Hi-Fi`, `VLC Media Player`, `YouTube`, `Zen Browser`.
 
 You can also force a different player icon and name to be displayed than the one actually used.
 
@@ -500,7 +463,7 @@ force_player_id: "vlc_media_player"
 force_player_name: "VLC media player"
 ```
 
-Icons are available for these ids: `amberol`, `audacious`, `chrome`, `elisa`, `finamp`, `firefox`, `fooyin`, `gelly`, `lollypop`, `mozilla_firefox`, `mozilla_zen`, `mpv`, `music`, `plexamp`, `spotify`, `strawberry`, `tauon`, `tidalhifi`, `vlc_media_player`, `youtube`.
+Icons are available for these ids: `amberol`, `audacious`, `chrome`, `elisa`, `feishin`, `finamp`, `firefox`, `fooyin`, `gelly`, `lollypop`, `mozilla_firefox`, `mozilla_zen`, `mpv`, `music`, `plexamp`, `smilemplayer`, `spotify`, `strawberry`, `tauon`, `tidalhifi`, `vlc_media_player`, `youtube`.
 
 **Missing your player icon?** Open an Issue with:
 
@@ -525,7 +488,7 @@ If you do need to use this fix, note that it will need to be done **every reboot
 
 As it is a very simple program its impact on computer performance is unnoticeable. Normaly it uses around **12 MiB** of RAM but even less than **6 MiB** when fetching album covers only from cache.
 
-If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/`. The application caches only image URLs from last.fm, not the images themselves, keeping the cache size small.
+If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/` (or `%LOCALAPPDATA%\music-discord-rpc\album_cache.db` on Windows). The application caches only image URLs from last.fm, not the images themselves, keeping the cache size small.
 
 ## Compile from source
 
@@ -535,16 +498,11 @@ If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-
    git clone 'https://github.com/patryk-ku/music-discord-rpc'
    cd music-discord-rpc
    ```
-3. (Optional) Rename `.env.example` to `.env` and insert here your last.fm API key. You can easily get it [here](https://www.last.fm/pl/api). Do this if you want to embed the API key in the binary. If you don't, you can provide it later via argument or config file.
-   ```sh
-   mv .env.example .env
-   echo LASTFM_API_KEY=key_here > .env
-   ```
-4. Compile executable using Cargo.
+3. Compile executable using Cargo.
    ```sh
    cargo build --release
    ```
-5. The compiled executable file location is: `target/release/music-discord-rpc`.
+4. The compiled executable file location is: `target/release/music-discord-rpc`.
 
 ## Changelog
 
@@ -571,7 +529,7 @@ Then, clear the album cache.
 <details>
   <summary>How to clear album cache?</summary>
 
-If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/`. Just delete file inside this directory and restart service.
+If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/` (or `%LOCALAPPDATA%\music-discord-rpc\album_cache.db` on Windows). Just delete file inside this directory and restart service.
 
 For most users, the following commands should work:
 

@@ -23,9 +23,11 @@ jobs:
                       target: music-discord-rpc-macos-amd64 # Intel macOS
                     - os: macos-latest
                       target: music-discord-rpc-macos-arm64 # Apple Silicon macOS
+                    - os: windows-latest
+                      target: music-discord-rpc-windows
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - uses: dtolnay/rust-toolchain@stable
 
@@ -46,11 +48,6 @@ jobs:
                   chmod +x appimagetool-x86_64.AppImage
                   sudo mv appimagetool-x86_64.AppImage /usr/local/bin/appimagetool
 
-            - name: "Create env file"
-              run: |
-                  touch .env
-                  echo LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }} >> .env
-
             - name: Build
               run: |
                   cargo build --release
@@ -65,17 +62,30 @@ jobs:
               run: |
                   nfpm package --packager rpm --config nfpm.yaml --target target/release/music-discord-rpc.rpm
 
-            # - name: Create .AppImage package
-            #   if: runner.os == 'Linux'
-            #   run: |
-            #       cargo install cargo-appimage
-            #       cargo appimage
+            - name: Create .AppImage package
+              if: runner.os == 'Linux'
+              run: |
+                  cargo install cargo-appimage
+                  cargo appimage
+
+            - name: Create Windows installer
+              if: runner.os == 'Windows'
+              run: |
+                  cargo install cargo-wix
+                  cargo wix --no-build --target-bin-dir target\release --output target\release\music-discord-rpc.msi --include packaging\wix\main.wxs --nocapture
 
             - name: Package tar.gz and prepare artifact (macOS)
               if: runner.os == 'macOS'
               run: |
                   mkdir artifact
                   tar -czf artifact/${{ matrix.target }}.tar.gz -C target/release music-discord-rpc
+
+            - name: Prepare artifact (Windows)
+              if: runner.os == 'Windows'
+              run: |
+                  mkdir artifact
+                  mv target/release/music-discord-rpc.msi artifact
+                  mv target/release/music-discord-rpc.exe artifact
 
             - name: Prepare artifact (Linux)
               if: runner.os == 'Linux'
@@ -84,10 +94,10 @@ jobs:
                   mv target/release/music-discord-rpc artifact
                   mv target/release/music-discord-rpc.deb artifact
                   mv target/release/music-discord-rpc.rpm artifact
-            # mv target/appimage/music-discord-rpc.AppImage artifact
+                  mv target/appimage/music-discord-rpc.AppImage artifact
 
             - name: Upload artifact
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: music-discord-rpc-${{ matrix.os }}
                   path: artifact
@@ -96,10 +106,10 @@ jobs:
         runs-on: ubuntu-latest
         needs: build
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Download all artifacts
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@v8
               with:
                   path: ./artifacts
 
@@ -107,7 +117,7 @@ jobs:
               run: ls -lR ./artifacts
 
             - name: GH Release
-              uses: softprops/action-gh-release@v2.4.1
+              uses: softprops/action-gh-release@v3
               with:
                   body_path: .github/release-notes.md
                   files: ./artifacts/**/*

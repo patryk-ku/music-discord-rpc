@@ -2,11 +2,14 @@ use inquire::{list_option::ListOption, validator::Validation, Confirm, MultiSele
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf, process};
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use crate::platform;
 use crate::settings::create_config_file;
-use crate::utils;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Config {
+    #[serde(default)]
+    lastfm_api_key: String,
     interval: u64,
     button: Vec<String>,
     lastfm_name: String,
@@ -29,6 +32,7 @@ pub fn setup() {
 
     // Load existing config or set to default values
     let mut config = load_config(&config_file).unwrap_or(Config {
+        lastfm_api_key: String::new(),
         interval: 10,
         button: vec![],
         lastfm_name: String::new(),
@@ -104,7 +108,7 @@ pub fn setup() {
         {
             Ok(_) => {
                 println!("Restarted user systemd service.");
-                utils::enable_service();
+                platform::enable_service();
             }
             Err(_) => {
                 println!("Failed to restart user systemd service.");
@@ -117,6 +121,12 @@ pub fn setup() {
     {
         println!("Now run this command to reload service and apply the changes:");
         println!("brew services restart music-discord-rpc");
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        println!("\nNow restarting music-discord-rpc to apply the changes.");
+        platform::restart_process();
     }
 
     process::exit(0);
@@ -211,9 +221,19 @@ fn config_form(config: &mut Config) -> Result<(), Box<dyn std::error::Error>> {
         .with_default(config.only_when_playing)
         .prompt()?;
 
+    // Last.fm API key
+    config.lastfm_api_key = Text::new("Last.fm API key (optional):")
+        .with_help_message(
+            "Leave empty to not use Last.fm as a cover source (requires Last.fm Pro)",
+        )
+        .with_initial_value(&config.lastfm_api_key)
+        .prompt()?
+        .trim()
+        .to_string();
+
     // ListenBrainz cover
-    config.disable_musicbrainz_cover = Confirm::new("Disable ListenBrainz album covers?")
-        .with_help_message("Prevent MusicBrainz to be used as source of album cover if cover is not available on Last.fm")
+    config.disable_musicbrainz_cover = Confirm::new("Disable MusicBrainz album covers?")
+        .with_help_message("Do not use MusicBrainz as a fallback source of album covers")
         .with_default(config.disable_musicbrainz_cover)
         .prompt()?;
 
