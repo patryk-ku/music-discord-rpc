@@ -110,7 +110,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let small_image = settings.small_image.unwrap_or(String::from("playPause"));
     let mut lastfm_avatar = String::new();
     if small_image == "lastfmAvatar" && !lastfm_name.is_empty() {
-        lastfm_avatar = covers::get_lastfm_avatar(&lastfm_name, &lastfm_api_key, settings.debug_log);
+        lastfm_avatar =
+            covers::get_lastfm_avatar(&lastfm_name, &lastfm_api_key, settings.debug_log);
         debug_log!(settings.debug_log, "lastfm_avatar: {}", lastfm_avatar);
     }
     let lastfm_icon_text = if !lastfm_name.is_empty() {
@@ -145,8 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut last_is_playing: bool = false;
 
     let mut _cover_url: String = "".to_string();
-    let mut is_first_time_audio: bool = true;
-    let mut is_first_time_video: bool = true;
+    let mut is_first_time: bool = true;
     let mut is_interrupted: bool = false;
     let mut is_activity_set: bool = false;
 
@@ -156,9 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut player_notif: u8 = 0;
     let mut discord_notif: bool = false;
 
-    let mut client_audio = DiscordIpcClient::new("1129859263741837373");
-    let mut client_video = DiscordIpcClient::new("1356756023813210293");
-    let mut client: &mut DiscordIpcClient = &mut client_audio;
+    let mut client = DiscordIpcClient::new("1129859263741837373");
 
     // Set cache path
     let cache_dir = match env::var("XDG_CACHE_HOME") {
@@ -419,10 +417,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .any(|video_player_name| video_player_name == &player_name);
         if is_video_player {
-            client = &mut client_video;
             debug_log!(settings.debug_log, "Using video player presence");
         } else {
-            client = &mut client_audio;
             debug_log!(settings.debug_log, "Using audio player presence");
         }
 
@@ -460,10 +456,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         // Connect with Discord
-        if (is_first_time_audio && !is_video_player) || (is_first_time_video && is_video_player) {
+        if is_first_time {
             match client.connect() {
                 Ok(_) => {
                     println!("Connected to Discord.");
+                    is_first_time = false;
                     discord_notif = false;
                 }
                 Err(_) => {
@@ -475,11 +472,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     continue;
                 }
             };
-            if is_video_player {
-                is_first_time_video = false;
-            } else {
-                is_first_time_audio = false;
-            }
         } else {
             match client.reconnect() {
                 Ok(_) => {
@@ -544,7 +536,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             // Get metadata from player
             #[cfg(target_os = "linux")]
-            let mut media_info = match platform::get_currently_playing(&player, settings.debug_log) {
+            let mut media_info = match platform::get_currently_playing(&player, settings.debug_log)
+            {
                 Ok(metadata) => metadata,
                 Err(err) => {
                     println!("Could not get metadata from player: {}", err);
@@ -562,27 +555,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             };
             #[cfg(target_os = "windows")]
-            let mut media_info = match platform::get_currently_playing(&settings.allowlist, allowlist_enabled) {
-                Ok(metadata) => metadata,
-                Err(err) => {
-                    println!("Could not get metadata from player: {}", err);
-                    utils::clear_activity(&mut is_activity_set, &mut client);
-                    break;
-                }
-            };
+            let mut media_info =
+                match platform::get_currently_playing(&settings.allowlist, allowlist_enabled) {
+                    Ok(metadata) => metadata,
+                    Err(err) => {
+                        println!("Could not get metadata from player: {}", err);
+                        utils::clear_activity(&mut is_activity_set, &mut client);
+                        break;
+                    }
+                };
             debug_log!(settings.debug_log, "{:#?}", media_info);
 
             // Fix allowlist on macos/windows, if player ID changes then break loop
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             if media_info.player_id != last_player_id {
                 debug_log!(settings.debug_log, "Detected player change.");
-                utils::clear_activity(&mut is_activity_set, client);
+                utils::clear_activity(&mut is_activity_set, &mut client);
                 break;
             }
 
             if settings.only_when_playing && !media_info.is_playing {
                 is_interrupted = true;
-                utils::clear_activity(&mut is_activity_set, client);
+                utils::clear_activity(&mut is_activity_set, &mut client);
                 sleep(Duration::from_secs(interval));
                 continue;
             }
@@ -597,7 +591,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
 
             let mut album_id = if media_info.album == "Unknown Album" {
-                format!("{} - {} - Unknown Album", media_info.album_artist, media_info.title)
+                format!(
+                    "{} - {} - Unknown Album",
+                    media_info.album_artist, media_info.title
+                )
             } else {
                 format!("{} - {}", media_info.album_artist, media_info.album)
             };
@@ -771,6 +768,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
 
             let mut payload = activity::Activity::new()
+                .name(if is_video_player { "Video" } else { "Music" })
                 .details(&title)
                 .assets(assets)
                 .activity_type(if is_video_player {
@@ -946,7 +944,9 @@ fn print_available_players(players: &[String], subtitle: Option<&str>) {
     println!();
     println!(r#" music-discord-rpc -a "{}""#, players[0]);
     println!();
-    println!("You can use the -a argument multiple times to add more than one player to the allowlist:");
+    println!(
+        "You can use the -a argument multiple times to add more than one player to the allowlist:"
+    );
     println!();
     println!(
         r#" music-discord-rpc -a "{}" -a "Second Player" -a "Any other player""#,
