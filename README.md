@@ -494,7 +494,7 @@ If you do need to use this fix, note that it will need to be done **every reboot
 
 As it is a very simple program its impact on computer performance is unnoticeable. Normaly it uses around **12 MiB** of RAM but even less than **6 MiB** when fetching album covers only from cache.
 
-If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/`. The application caches only image URLs from last.fm, not the images themselves, keeping the cache size small.
+If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/` (or `%LOCALAPPDATA%\music-discord-rpc\album_cache.db` on Windows). The application caches only image URLs from last.fm, not the images themselves, keeping the cache size small.
 
 ## Compile from source
 
@@ -535,7 +535,7 @@ Then, clear the album cache.
 <details>
   <summary>How to clear album cache?</summary>
 
-If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/`. Just delete file inside this directory and restart service.
+If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/` (or `%LOCALAPPDATA%\music-discord-rpc\album_cache.db` on Windows). Just delete file inside this directory and restart service.
 
 For most users, the following commands should work:
 
