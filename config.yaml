@@ -56,7 +56,7 @@ hide_album_name: false
 # Only send activity when media is playing
 only_when_playing: false
 
-# Prevent MusicBrainz to be used as source of album cover if cover is not available on Last.fm
+# Prevent MusicBrainz from being used as a source of album covers if the cover is not available on other sources
 disable_musicbrainz_cover: false
 
 # Disable cache (not recommended)
