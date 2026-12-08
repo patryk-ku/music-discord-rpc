@@ -1,12 +1,13 @@
 <h1 align="center">music-discord-rpc</h1>
 
 <p align="center">
-<img alt="GitHub Release" src="https://img.shields.io/github/v/release/patryk-ku/music-discord-rpc?label=%20">
-<img alt="License" src="https://img.shields.io/badge/MIT-blue">
-<img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/patryk-ku/music-discord-rpc/total">
-<img alt="Rust" src="https://img.shields.io/badge/Rust-%23000000.svg?e&logo=rust&logoColor=white&color=CE412B">
-<img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black">
-<img alt="macOS" src="https://img.shields.io/badge/MacOS-000000?logo=apple&logoColor=F0F0F0">
+<img alt="GitHub Release" src="https://img.shields.io/github/v/release/patryk-ku/music-discord-rpc?label=%20&style=flat-square">
+<img alt="License" src="https://img.shields.io/badge/MIT-blue?style=flat-square">
+<img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/patryk-ku/music-discord-rpc/total?style=flat-square">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-%23000000.svg?e&logo=rust&logoColor=white&color=CE412B&style=flat-square">
+<img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=flat-square">
+<img alt="macOS" src="https://img.shields.io/badge/MacOS-000000?logo=apple&logoColor=F0F0F0&style=flat-square">
+<img alt="Windows" src="https://custom-icon-badges.demolab.com/badge/Windows-0078D6?logo=windows11&logoColor=white&style=flat-square">
 </p>
 
 <p align="center">
