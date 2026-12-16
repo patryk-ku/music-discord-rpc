@@ -169,7 +169,7 @@ Commands:
 
 Options:
   -i, --interval <seconds>
-          Activity refresh rate (min: 5, default: 10)
+          Fallback polling interval (min: 1, default: 10)
   -b, --button <name>
           Select visible buttons [possible values: yt, lastfm, listenbrainz, mprisUrl, shamelessAd]
       --lastfm-name <nickname>
@@ -351,7 +351,7 @@ video_players:
   - "Any other player"
 ```
 
-On Linux it's also possible to display a thumbnail or cover of the video you're watching (e.g., from YouTube), but this requires a player that provides the URL via MPRIS. There aren't many players that do this natively, but `mpv` with the `mpv-mpris` plugin will share the thumbnail of a video piped to it from `yt-dlp`. Other custom YouTube players sometimes have similar functionality. Streaming apps like Jellyfin should work too. Additionally, Chromium-based browsers or Firefox (and forks) can achieve similar functionality using a browser extension.
+On Linux it's also possible to display a thumbnail or cover of the video you're watching (e.g., from YouTube), but this requires a player that provides the URL via MPRIS. There aren't many players that do this natively, but `mpv` with the `mpv-mpris` plugin will share the thumbnail of a video piped to it from `yt-dlp`. Other custom YouTube players sometimes have similar functionality. Private streaming servers are excluded from thumbnail sharing. Additionally, Chromium-based browsers or Firefox (and forks) can achieve similar functionality using a browser extension.
 
 KDE Plasma:
 
@@ -402,7 +402,7 @@ You can choose from available options (max 2):
 - `yt` - Search this song on YouTube.
 - `lasfm` - Last.fm profile.
 - `listenbrainz` - Listenbrainz profile.
-- `mprisUrl` - On Linux some custom YT players, Jellyfin, mpv or browsers with extension may provide a URL to the currently playing content (see the "Watching Video" activity section for more details). When available, a "Play Now" button will be displayed for music and a "Watch Now" button for video. If the URL is not available, this button will be replaced with a `yt` button.
+- `mprisUrl` displays Play Now or Watch Now for recognized HTTPS YouTube watch links, youtu.be links, and Spotify track or episode links. Other links, including private servers and links with credentials or extra query parameters, fall back to YouTube search.
 - `shamelessAd` - Link to the repository of this RPC.
 
 Remember to provide your usernames for the services you want to add as buttons.
@@ -486,9 +486,39 @@ If you do need to use this fix, note that it will need to be done **every reboot
 
 ## System usage
 
-As it is a very simple program its impact on computer performance is unnoticeable. Normaly it uses around **12 MiB** of RAM but even less than **6 MiB** when fetching album covers only from cache.
+Linux watches the session bus for player ownership, metadata, playback and seek signals. Updates settle for 150 ms after the last signal, with a 400 ms maximum wait per burst. The existing `interval` setting or `-i` controls fallback checks in seconds (default 10, minimum 1). Windows and macOS continue to poll at this interval.
 
-If not disabled, the program stores the cache in `$XDG_CACHE_HOME/music-discord-rpc/` or `$HOME/.cache/music-discord-rpc/` (or `%LOCALAPPDATA%\music-discord-rpc\album_cache.db` on Windows). The application caches only image URLs from last.fm, not the images themselves, keeping the cache size small.
+If the same Linux player briefly loses metadata, the app holds the last activity for up to 700 ms after detecting the gap. Stopped playback, player shutdown and pauses hidden by `only_when_playing` skip that wait.
+
+The app attempts up to five activity changes, including clears, per rolling 20 seconds. Artwork-only updates wait when three slots have already been used. The latest state replaces any deferred update. Failed connections back off from one to 30 seconds.
+
+Linux waits for Discord socket events alongside player and artwork notifications. A successful write is logged as submitted. Acceptance requires a matching response nonce within four seconds. The two-second handshake and the acknowledgement deadlines are independent of the player polling interval. Debug logs omit media details, URLs, keys and IPC bodies.
+
+The app reads `album_cache.db` from `$XDG_CACHE_HOME/music-discord-rpc/`, `$HOME/.cache/music-discord-rpc/` or `%LOCALAPPDATA%\music-discord-rpc\` on Windows. It stores provider image URLs under the original PickleDB keys. Files over 32 MiB are skipped and new entries stop at 20,000 keys or the cache size budget. Use `--disable-cache` to skip disk access for artwork.
+
+The artwork worker loads the cache at startup. Publication waits at most 10 ms for the index before proceeding. On Linux, use a user-owned cache directory without group or other write access. Symlinked cache files are skipped.
+
+On a cache miss, the first update uses a recognized public thumbnail or a placeholder. One background worker searches providers using artist, title or album information. Only the latest pending track is kept. Unrecognized image hosts and URLs with credentials, query strings or fragments are excluded. Use `--disable-mpris-art-url` to suppress player thumbnails. The optional Last.fm key is read from YAML or the CLI. Prefer a private configuration file because command arguments can appear in process listings.
+
+### Validation
+
+Run `cargo test --locked` for offline tests. Run `cargo test --locked -- --ignored` separately for live provider checks. The Last.fm check requires `LASTFM_API_KEY`.
+
+On Linux, install Python with dbus-python and PyGObject. The benchmark uses a temporary config, an existing-format cache, a synthetic player and a local mock Discord socket. Run each mode in a fresh session.
+
+```sh
+cargo build --release --locked
+binary=target/release/music-discord-rpc
+for mode in bench events lifecycle allowlist gaps empty stop only stale-seek delayed large privacy reconnect restart malformed error timeout fallback limit idle; do
+    dbus-run-session -- python3 tools/benchmark.py "$binary" "$mode" || exit 1
+done
+dbus-run-session -- python3 tools/benchmark.py "$binary" compare 10
+dbus-run-session -- python3 tools/benchmark.py "$binary" soak 60
+```
+
+`bench` measures delivery of the debug signal line and time to the mock socket. `compare` disables debug logging and schedules four multilingual metadata changes at 0.5, 12.5, 24.5 and 36.5 seconds over a 48-second run. The last argument sets the polling interval. Run the same command with the original polling binary at 10 and a build allowing one-second polling at 1. The original code needs both the CLI minimum and runtime clamp lowered for the latter.
+
+`soak` takes a change count, with one change every five seconds. Both workload modes sample RSS from Linux `smaps_rollup` after each submission and sum per-thread CPU runtime from `schedstat` over the measurement window. CPU is expressed as a percentage of one core. Use a warm cache for these comparisons. The mock socket measures submission and sends synthetic acknowledgements. Real Discord visibility can take longer.
 
 ## Compile from source
 

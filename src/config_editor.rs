@@ -1,6 +1,6 @@
 use inquire::{list_option::ListOption, validator::Validation, Confirm, MultiSelect, Select, Text};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf, process};
+use std::{path::Path, process};
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 use crate::platform;
@@ -76,7 +76,7 @@ pub fn setup() {
 
     match save {
         Ok(true) => {
-            if let Err(err) = fs::write(config_file, yaml) {
+            if let Err(err) = crate::utils::write_config(&config_file, &yaml, true) {
                 eprintln!("Error writing config file: {}", err);
                 process::exit(1);
             }
@@ -132,20 +132,20 @@ pub fn setup() {
     process::exit(0);
 }
 
-fn load_config(config_path: &PathBuf) -> Option<Config> {
-    let content = fs::read_to_string(config_path).ok()?;
+fn load_config(config_path: &Path) -> Option<Config> {
+    let content = crate::utils::read_config(config_path).ok()?;
     serde_yaml::from_str(&content).ok()
 }
 
 fn config_form(config: &mut Config) -> Result<(), Box<dyn std::error::Error>> {
     println!("\n────── main settings ──────");
     // Interval
-    config.interval = Text::new("Activity refresh rate:")
-        .with_help_message("In seconds (min: 5)")
+    config.interval = Text::new("Polling interval:")
+        .with_help_message("In seconds (min: 1)")
         .with_initial_value(&config.interval.to_string())
         .with_validator(|value: &str| match value.parse::<u64>() {
-            Ok(v) if v >= 5 => Ok(Validation::Valid),
-            Ok(_) => Ok(Validation::Invalid("Value must be at least 5".into())),
+            Ok(v) if v >= 1 => Ok(Validation::Valid),
+            Ok(_) => Ok(Validation::Invalid("Value must be at least 1".into())),
             Err(_) => Ok(Validation::Invalid("Please enter a valid number".into())),
         })
         .prompt()?
@@ -222,14 +222,18 @@ fn config_form(config: &mut Config) -> Result<(), Box<dyn std::error::Error>> {
         .prompt()?;
 
     // Last.fm API key
-    config.lastfm_api_key = Text::new("Last.fm API key (optional):")
-        .with_help_message(
-            "Leave empty to not use Last.fm as a cover source (requires Last.fm Pro)",
-        )
-        .with_initial_value(&config.lastfm_api_key)
-        .prompt()?
-        .trim()
-        .to_string();
+    if config.lastfm_api_key.is_empty()
+        || Confirm::new("Change the saved Last.fm API key?")
+            .with_default(false)
+            .prompt()?
+    {
+        config.lastfm_api_key = inquire::Password::new("Last.fm API key (optional):")
+            .without_confirmation()
+            .with_help_message("Leave empty to disable Last.fm.")
+            .prompt()?
+            .trim()
+            .to_string();
+    }
 
     // ListenBrainz cover
     config.disable_musicbrainz_cover = Confirm::new("Disable MusicBrainz album covers?")
@@ -256,11 +260,11 @@ fn config_form(config: &mut Config) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn prompt_strings(previous: &Vec<String>) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    if previous.len() > 0 {
+fn prompt_strings(previous: &[String]) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    if !previous.is_empty() {
         println!("\nPreviously selected options:");
 
-        for (_i, item) in previous.iter().enumerate() {
+        for item in previous {
             println!(" - {}", item);
         }
     }

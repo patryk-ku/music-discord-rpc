@@ -49,7 +49,9 @@ pub fn enable_autostart() {
         Ok(out) if out.status.success() => {
             println!("Added music-discord-rpc to user startup registry (HKCU\\...\\Run).");
             println!("music-discord-rpc will now start automatically in the background on login.");
-            println!("Note: If using portable version and you move this executable, re-run 'enable'.");
+            println!(
+                "Note: If using portable version and you move this executable, re-run 'enable'."
+            );
         }
         _ => {
             println!("ERROR: Failed to add registry startup entry.");
@@ -168,14 +170,15 @@ pub fn get_available_players() -> Result<Vec<String>, Box<dyn std::error::Error>
     Ok(list)
 }
 
-pub fn session_media_props(
-    session: &WinSession,
-) -> Option<(String, String, String, String)> {
+pub fn session_media_props(session: &WinSession) -> Option<(String, String, String, String)> {
     if let Ok(op) = session.TryGetMediaPropertiesAsync() {
         if let Ok(props) = op.join() {
             let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
             let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
-            let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
+            let album = props
+                .AlbumTitle()
+                .map(|s| s.to_string())
+                .unwrap_or_default();
             let subtitle = props.Subtitle().map(|s| s.to_string()).unwrap_or_default();
 
             // Ignore sessions without title or artist
@@ -190,7 +193,10 @@ pub fn session_media_props(
 pub fn session_playback_status(
     session: &WinSession,
 ) -> Option<GlobalSystemMediaTransportControlsSessionPlaybackStatus> {
-    session.GetPlaybackInfo().ok().and_then(|info| info.PlaybackStatus().ok())
+    session
+        .GetPlaybackInfo()
+        .ok()
+        .and_then(|info| info.PlaybackStatus().ok())
 }
 
 pub fn get_active_session(
@@ -234,10 +240,15 @@ pub fn get_active_session(
             if let Some(ref curr) = current_session {
                 if let Ok(curr_id) = curr.SourceAppUserModelId() {
                     let curr_matches = matched_sessions.iter().any(|s| {
-                        s.SourceAppUserModelId().map(|id| id == curr_id).unwrap_or(false)
+                        s.SourceAppUserModelId()
+                            .map(|id| id == curr_id)
+                            .unwrap_or(false)
                     });
                     if curr_matches {
-                        if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) = session_playback_status(curr) {
+                        if let Some(
+                            GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing,
+                        ) = session_playback_status(curr)
+                        {
                             return Ok(curr.clone());
                         }
                     }
@@ -245,7 +256,9 @@ pub fn get_active_session(
             }
 
             for session in &matched_sessions {
-                if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) = session_playback_status(session) {
+                if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) =
+                    session_playback_status(session)
+                {
                     return Ok(session.clone());
                 }
             }
@@ -260,7 +273,9 @@ pub fn get_active_session(
     // Check focused session first IF it is currently playing
     if let Some(ref curr) = current_session {
         if session_media_props(curr).is_some() {
-            if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) = session_playback_status(curr) {
+            if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) =
+                session_playback_status(curr)
+            {
                 return Ok(curr.clone());
             }
         }
@@ -274,7 +289,9 @@ pub fn get_active_session(
         for i in 0..count {
             if let Ok(session) = sessions.GetAt(i) {
                 if session_media_props(&session).is_some() {
-                    if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) = session_playback_status(&session) {
+                    if let Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) =
+                        session_playback_status(&session)
+                    {
                         return Ok(session);
                     }
                     if first_valid_session.is_none() {
@@ -298,10 +315,7 @@ pub fn get_active_session(
     Err("No media is currently playing. Waiting for any player...".into())
 }
 
-pub fn get_currently_playing(
-    allowlist: &[String],
-    allowlist_enabled: bool,
-) -> NowPlayingResult {
+pub fn get_currently_playing(allowlist: &[String], allowlist_enabled: bool) -> NowPlayingResult {
     let manager = get_session_manager()?;
     let session = get_active_session(&manager, allowlist, allowlist_enabled)?;
 
@@ -334,7 +348,9 @@ pub fn get_currently_playing(
     // Fallback to subtitle if album title is empty
     let album = if !album_raw.trim().is_empty() {
         album_raw.trim().to_string()
-    } else if !subtitle_raw.trim().is_empty() && subtitle_raw.trim().to_lowercase() != artist.to_lowercase() {
+    } else if !subtitle_raw.trim().is_empty()
+        && subtitle_raw.trim().to_lowercase() != artist.to_lowercase()
+    {
         subtitle_raw.trim().to_string()
     } else {
         "Unknown Album".to_string()

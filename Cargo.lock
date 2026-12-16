@@ -985,14 +985,17 @@ version = "0.8.0"
 dependencies = [
  "clap",
  "clap-serde-derive",
+ "dbus",
  "discord-rich-presence",
  "inquire",
  "mpris",
  "pickledb",
  "reqwest",
+ "rustix",
  "serde",
  "serde_json",
  "serde_yaml",
+ "tokio",
  "url-escape",
  "windows",
 ]

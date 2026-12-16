@@ -3,7 +3,6 @@ use clap_serde_derive::{
     serde::Serialize,
     ClapSerde,
 };
-use std::fs;
 use std::path::PathBuf;
 use std::process;
 
@@ -13,8 +12,8 @@ use crate::utils::get_config_path;
 #[derive(Parser, ClapSerde, Serialize, Debug)]
 #[command(author, version, about, long_about = None)]
 pub struct Cli {
-    /// Activity refresh rate (min: 5, default: 10)
-    #[arg(short, long, value_name = "seconds", value_parser = clap::value_parser!(u64).range(5..))]
+    /// Fallback polling interval (min: 1, default: 10)
+    #[arg(short, long, value_name = "seconds", value_parser = clap::value_parser!(u64).range(1..))]
     pub interval: Option<u64>,
 
     /// Select visible buttons
@@ -166,7 +165,7 @@ pub fn create_config_file(force: bool) -> (bool, PathBuf) {
 # You can get one from: https://www.last.fm/pl/api
 # lastfm_api_key: key_here
 
-# Activity refresh rate in seconds (min 5)
+# Fallback polling interval in seconds (min 1)
 interval: 10
 
 # Select visible activity buttons (max 2) [possible values: yt, lastfm, listenbrainz, mprisUrl, shamelessAd]
@@ -220,16 +219,13 @@ disable_musicbrainz_cover: false
 disable_cache: false
 "#;
 
-    match fs::create_dir_all(&config_dir) {
+    match crate::utils::private_dir(&config_dir) {
         Err(_) => {
             println!("[config] Failed to create config directory.");
             return (false, config_file);
         }
-        Ok(_) => match fs::write(&config_file, config_text) {
-            Ok(_) => println!(
-                "[config] Created new config file: {}",
-                config_file.display()
-            ),
+        Ok(_) => match crate::utils::write_config(&config_file, config_text, force) {
+            Ok(_) => println!("[config] Created new config file."),
             Err(_) => {
                 println!("[config] Error: Failed to create config file.");
                 return (false, config_file);
@@ -237,14 +233,13 @@ disable_cache: false
         },
     }
 
-    return (true, config_file);
+    (true, config_file)
 }
 
 // Used to get settings merged from args and config file
 pub fn load_settings() -> Cli {
     let args = Cli::parse();
     debug_log!(args.debug_log, "Debug logs: enabled.");
-    debug_log!(args.debug_log, "args: {:#?}", args);
 
     // Reset config file is user used --reset-config and exit
     if args.reset_config {
@@ -252,40 +247,34 @@ pub fn load_settings() -> Cli {
         process::exit(0);
     }
 
-    let (mut config_exists, config_file) = create_config_file(false);
+    let (config_exists, config_file) = create_config_file(false);
     if !config_exists {
         return args;
     }
 
     // Read user config file
-    let mut config = match fs::read_to_string(&config_file) {
+    let mut config = match crate::utils::read_config(&config_file) {
         Ok(yaml_str) => match serde_yaml::from_str::<<Cli as ClapSerde>::Opt>(&yaml_str) {
             Ok(yaml_args) => Cli::from(yaml_args),
-            Err(error) => {
-                println!("Failed to parse config file: {}", error);
-                config_exists = false;
-                Cli::from_clap()
+            Err(_) => {
+                println!("Failed to parse config file.");
+                return args;
             }
         },
         Err(_) => {
             println!("Failed to read config file.");
-            config_exists = false;
-            Cli::from_clap()
+            return args;
         }
     };
 
-    if !config_exists {
-        return args;
-    }
-    println!("Configuration loaded from file: {}", config_file.display());
-    debug_log!(args.debug_log, "config: {:#?}", config);
+    println!("Configuration loaded.");
 
     // Logic of merging config with args
     if args.interval != config.interval && args.interval.is_some() {
         config.interval = args.interval;
     }
 
-    if args.button != config.button && args.button.len() > 0 {
+    if args.button != config.button && !args.button.is_empty() {
         config.button = args.button;
     }
 
@@ -337,11 +326,11 @@ pub fn load_settings() -> Cli {
         config.get_player_id = args.get_player_id;
     }
 
-    if args.allowlist != config.allowlist && args.allowlist.len() > 0 {
+    if args.allowlist != config.allowlist && !args.allowlist.is_empty() {
         config.allowlist = args.allowlist;
     }
 
-    if args.video_players != config.video_players && args.video_players.len() > 0 {
+    if args.video_players != config.video_players && !args.video_players.is_empty() {
         config.video_players = args.video_players;
     }
 
@@ -368,5 +357,23 @@ pub fn load_settings() -> Cli {
 
     config.suboptions = args.suboptions;
 
-    return config;
+    config
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn existing_yaml_and_interval_flags() {
+        let parsed =
+            serde_yaml::from_str::<<Cli as ClapSerde>::Opt>(include_str!("../config.yaml"))
+                .unwrap();
+        let config = Cli::from(parsed);
+        assert_eq!(config.interval, Some(10));
+        let cli =
+            Cli::try_parse_from(["rpc", "-i", "1", "-a", "தமிழ்", "--only-when-playing"]).unwrap();
+        assert_eq!(cli.interval, Some(1));
+        assert_eq!(cli.allowlist, ["தமிழ்"]);
+        assert!(cli.only_when_playing);
+    }
 }

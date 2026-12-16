@@ -1,7 +1,5 @@
-use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use std::env;
 use std::path::PathBuf;
-use url_escape;
 
 // Use to print debug log if enabled with argument
 #[macro_export]
@@ -31,24 +29,61 @@ pub fn get_config_path() -> Option<PathBuf> {
     }
 }
 
-pub fn clear_activity(is_activity_set: &mut bool, client: &mut DiscordIpcClient) {
-    if *is_activity_set {
-        let is_activity_cleared = client.clear_activity().is_ok();
-
-        if is_activity_cleared {
-            *is_activity_set = false;
-            return;
-        }
-
-        let is_reconnected = client.reconnect().is_ok();
-        if !is_reconnected {
-            return;
-        }
-
-        if client.clear_activity().is_ok() {
-            *is_activity_set = false;
-        }
+pub fn private_dir(path: &std::path::Path) -> std::io::Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
     }
+    builder.recursive(true).create(path)
+}
+
+pub fn read_config(path: &std::path::Path) -> std::io::Result<String> {
+    use std::io::{ErrorKind, Read};
+    const MAX: u64 = 1024 * 1024;
+    if !path.metadata()?.is_file() {
+        return Err(ErrorKind::InvalidInput.into());
+    }
+    let mut data = String::new();
+    std::fs::File::open(path)?
+        .take(MAX + 1)
+        .read_to_string(&mut data)?;
+    if data.len() as u64 > MAX {
+        return Err(ErrorKind::InvalidData.into());
+    }
+    Ok(data)
+}
+
+pub fn write_config(path: &std::path::Path, text: &str, overwrite: bool) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).create_new(!overwrite);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use rustix::fs::OFlags;
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
+    }
+    let mut file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        if file.metadata()?.nlink() != 1 {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    file.set_len(0)?;
+    file.write_all(text.as_bytes())
 }
 
 pub fn sanitize_name(input: &str) -> String {
@@ -89,20 +124,10 @@ fn encoded_len_of_byte(b: u8) -> usize {
 }
 
 pub fn build_trimmed_url(prefix: &str, component: &str) -> String {
-    let encoded = url_escape::encode_component(component);
-    let full_url = format!("{prefix}{encoded}");
-
-    if full_url.len() <= MAX_URL_LEN {
-        return full_url;
+    if prefix.len() >= MAX_URL_LEN {
+        return trim_to_max_bytes(prefix.to_owned(), MAX_URL_LEN);
     }
-
-    let prefix_len = prefix.len();
-
-    // if prefix_len >= MAX_URL_LEN {
-    //     return prefix[..MAX_URL_LEN].to_string();
-    // }
-
-    let remaining = MAX_URL_LEN - prefix_len;
+    let remaining = MAX_URL_LEN - prefix.len();
 
     let mut encoded_len = 0;
     let mut end = 0;
@@ -143,6 +168,34 @@ pub fn map_player_icon(player_id: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multilingual_search_links_respect_byte_limits() {
+        for title in ["தமிழ் இசை", "Кириллица", "日本語"] {
+            let prefix = "https://www.youtube.com/results?search_query=";
+            let link = build_trimmed_url(prefix, &title.repeat(100));
+            assert!(link.len() <= 256 && link.starts_with(prefix));
+            assert!(link.contains(url_escape::encode_component(title).as_ref()));
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn private_config_rejects_symlink_writes() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = std::env::temp_dir().join(format!("rpc-config-test-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("config.yaml");
+        let link = dir.join("link");
+        write_config(&file, "interval: 1", false).unwrap();
+        assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        symlink(&file, &link).unwrap();
+        assert!(write_config(&link, "overwritten", true).is_err());
+        assert_eq!(read_config(&file).unwrap(), "interval: 1");
+        std::fs::remove_file(link).unwrap();
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
 
     #[test]
     fn test_sanitize_name() {
