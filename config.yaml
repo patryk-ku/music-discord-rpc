@@ -9,7 +9,7 @@
 # You can get one from: https://www.last.fm/pl/api
 # lastfm_api_key: key_here
 
-# Activity refresh rate in seconds (min 5)
+# Fallback polling interval in seconds (min 1)
 interval: 10
 
 # Select visible activity buttons (max 2) [possible values: yt, lastfm, listenbrainz, mprisUrl, shamelessAd]
